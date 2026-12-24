@@ -19,3 +19,6 @@
 0x1000FFF000 0x600 - sdio1, SDHCI and cfg
 0x107C502000 0x30 - disp_intr
 0x107D208000 0x28 - the RNG200, the random number generator
+0x1000800000 0x10000 - the HEVC decoder
+0x1000840000 0x1000 - the HEVC decoder's interrupt control
+0x1000005100 0x80 - iommu2, the HEVC decoder's IOMMU

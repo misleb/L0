@@ -67,8 +67,8 @@ declare void @l0_psci_reset() noreturn
 ; write-back, inner shareable, readable and writable at EL1 alone and never
 ; executable at EL0. Block 65, 0x1040000000, holds every device the board's
 ; part drives or opens but those in block 64, 0x1000000000, the IOMMUs, the
-; PCIe controller, dma40, mip0, and sdio1, and RP1's, in block 124, 0x1F00000000: all
-; three attribute 0, Device-nGnRnE, never executable. Block
+; PCIe controller, dma40, mip0, sdio1, and the HEVC decoder, and RP1's, in
+; block 124, 0x1F00000000: all three attribute 0, Device-nGnRnE, never executable. Block
 ; 3, the low user range, and blocks 128 to 255, the high one, are left
 ; empty, and only a space maps them; so is every block with no RAM in it
 ; until l0_board_map_ram adds it, which adds none past the 64th.
@@ -263,14 +263,16 @@ entry:
 ; then its BAR2, 64 KB, and BAR0, 16 KB, its MSI-X table, where a driver
 ; puts them, at PCI 0x400000 and 0x410000. Anything else, RAM and the
 ; runtime's heap among it, is no region, and so are the GIC and mip0,
-; which this file drives, and so are iommu2 and iommu5, beside iommu4.
+; which this file drives, and so is iommu5, beside iommu4.
 ; HDMI0's mode set takes four more, all in block 65: its blocks, the HD
 ; block, pixel valve 0, and DDC0 (roadmap 0120). HDMI0's audio takes
 ; channel 6 of dma40, in block 64, to feed the MAI (roadmap 0122). The
 ; microSD slot takes sdio1, its SDHCI and cfg block in one run, in block
 ; 64 (roadmap 0125). The HVS's end of frame takes disp_intr, the display's
 ; interrupt controller, in block 65 (roadmap 0127). Random bytes take the
-; RNG200, in block 65, with no interrupt (roadmap 0151).
+; RNG200, in block 65, with no interrupt (roadmap 0151). Video takes the
+; HEVC decoder, its interrupt control and iommu2, in block 64 (roadmap
+; 0152).
 
 ; A new space's root table, at l1: every entry of the boot map, which is for
 ; EL1 alone, but the 4th, the low user range, which is the table at l2.
@@ -327,8 +329,8 @@ entry:
 ; silicon, so both are enabled, the one that fires is remembered, and it is
 ; reported as 153; PCIe's MSIs are 160 to 223, mip0's vectors, which are
 ; made edge-triggered as they are enabled; dma40's channel 6's is 118;
-; disp_intr's, the HVS's end of frame among its lines, is 129; sdio1's is
-; 305.
+; disp_intr's, the HVS's end of frame among its lines, is 129; the HEVC
+; decoder's is 130; sdio1's is 305.
 
 define internal i1 @is_msi(i64 %n) {
 entry:
@@ -345,6 +347,7 @@ entry:
   %dma = icmp eq i64 %n, 118
   %sd = icmp eq i64 %n, 305
   %disp = icmp eq i64 %n, 129
+  %hevc = icmp eq i64 %n, 130
   %lo = icmp sge i64 %n, 96
   %hi = icmp sle i64 %n, 99
   %sys = and i1 %lo, %hi
@@ -352,7 +355,8 @@ entry:
   %a0 = or i1 %timer, %uart
   %a1 = or i1 %a0, %dma
   %a2 = or i1 %a1, %sd
-  %a = or i1 %a2, %disp
+  %a3 = or i1 %a2, %disp
+  %a = or i1 %a3, %hevc
   %b = or i1 %sys, %msi
   %ok = or i1 %a, %b
   ret i1 %ok

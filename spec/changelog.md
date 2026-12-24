@@ -15,6 +15,36 @@ of the Pi 5's first runs were not kept; their entries quote what they read.
 
 ---
 
+## The Raspberry Pi 5's HEVC decoder is a region, and its interrupt given (roadmap 0152)
+
+**New:** on the Pi 5, the HEVC decoder (`brcm,bcm2712-hevc-dec`) is two
+regions (spec boards/pi5.md), itself, 0x1000800000 and 0x10000 bytes, and
+its interrupt control, 0x1000840000 and 0x1000 bytes; `iommu2`, through
+which it reaches memory, is a third, 0x1000005100 and 0x80 bytes; and its
+interrupt, 130, is given. All three are in the boot map's block 64. From
+Raspberry Pi's Linux, `rpi-6.18.y`, `bcm2712-ds.dtsi`: nodes
+`codec@800000`, its interrupt the GIC's SPI 98, level, and `iommu@5100`.
+
+*Why:* L0S asked (its `probes/media/REQUEST-pi5-hevc.md`). Its slideshows
+are to show short clips, and the decoder writes frames that the HVS can
+show where they lie, so no pixel is copied. Without `iommu2` each of the
+decoder's buffers would have to be one run of physical memory, which a
+program cannot ask for, as with the HVS and `iommu4`.
+
+*Decided:* the regions and the interrupt alone, as asked. The host sets
+nothing up. What the registers mean, and the decoder's clock, are a
+driver's to know, so the spec does not give them. No deliberate
+restriction is broken that the HVS and `dma40`'s channel do not break
+already: a program that opens the decoder and `iommu2` can write any
+memory, and the spec says so. Two tests took `iommu2` and 130 as what a
+program is not given, and take others now. No emulator has this board; it
+is checked by building. On a Pi 5 (D0), L0S built with this opened the
+three, was refused past each one's end, and bound 130 and not 131. The
+same regions and interrupt, in a private build of L0 before this one, have
+decoded a clip there.
+
+---
+
 ## The Raspberry Pi 5's random number generator, its RNG200, is a region (roadmap 0151)
 
 **New:** on the Pi 5, the BCM2712's RNG200 (`brcm,bcm2711-rng200`) is a

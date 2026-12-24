@@ -43,6 +43,11 @@ From the review of 2026-10-30:
 
 ## Done and dropped
 
+- [0152](0152-pi5-hevc.md) the Pi 5's HEVC decoder is a region, and its
+  interrupt given — done, changelog "The Raspberry Pi 5's HEVC decoder is
+  a region, and its interrupt given"; both suites and `--virt` green;
+  run on a Pi 5: they open, and the interrupt is given
+
 - [0151](0151-pi5-rng.md) the Pi 5's random number generator, its
   RNG200, is a region — done, changelog "The Raspberry Pi 5's random
   number generator, its RNG200, is a region"; both suites and `--virt`
