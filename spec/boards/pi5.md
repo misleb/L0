@@ -32,6 +32,9 @@ not a region (below):
 | 0x1000FFF000 | 0x600 | `sdio1`, the SD host controller behind the microSD slot, `brcm,bcm2712-sdhci`: SDHCI's registers, then at 0x400 the brcmstb `cfg` block |
 | 0x107C502000 | 0x30 | `disp_intr`, the display's interrupt controller, `brcm,bcm2711-l2-intc`, through which the HVS raises its channels' ends of frame |
 | 0x107D208000 | 0x28 | the BCM2712's random number generator, an RNG200, `brcm,bcm2711-rng200`: its control, status, bit count and FIFO |
+| 0x1000800000 | 0x10000 | the HEVC decoder, `brcm,bcm2712-hevc-dec` |
+| 0x1000840000 | 0x1000 | the HEVC decoder's interrupt control |
+| 0x1000005100 | 0x80 | `iommu2`, the IOMMU through which the HEVC decoder reads and writes memory |
 
 The debug UART is as the firmware leaves it, enabled with transmit and
 receive on, 8-bit words and FIFOs, and no interrupt enabled. Unlike
@@ -46,8 +49,9 @@ With no monitor there, a read of the HVS's registers hangs the board,
 with no fault taken, though `l0 card`'s `config.txt` says
 `hdmi_force_hotplug=1`: a program reads the HVS only on a board that
 booted with a monitor, which the firmware's log shows as `hotplug 1`.
-The two IOMMUs share a page with others, `iommu2` and `iommu5` among
-them, which are no region, as the mailbox shares one.
+`iommu4` and `iommuc` share a page with `iommu2`, a region too (below),
+and with others, `iommu5` among them, which are no region, as the
+mailbox shares one.
 
 `disp_intr` is a region, and its interrupt, 129 below, is given, so
 that a program can learn when the HVS has finished a frame rather than
@@ -71,6 +75,14 @@ bits 0 to 12, is clear. Its registers are `RNG_CTRL` at 0x00,
 count at 0x0C and its threshold at 0x10, the interrupt status at 0x18,
 the FIFO's data at 0x20 and its count at 0x24. The rest of its page is
 no region.
+
+The HEVC decoder, its interrupt control, and `iommu2` are regions so that
+a program can decode video. They are as the firmware leaves them, and the
+host sets nothing of them up, its clock included. Its interrupt, 130
+below, is level: a driver ends it at the decoder's interrupt control
+before `interrupt_done`. The decoder reads and writes memory through
+`iommu2`, so a program that opens the two can write any memory, as the
+HVS can through `iommu4`.
 
 HDMI0's controller, PHY, pixel valve, and DDC are regions so that a
 program can set the mode itself rather than take the firmware's. The
@@ -172,6 +184,7 @@ interrupts:
 | 96 to 99 | the system timer's four | 96 to 99 |
 | 118 | `dma40`'s channel 6's | 118 |
 | 129 | `disp_intr`'s, the HVS's ends of frame among its lines | 129 |
+| 130 | the HEVC decoder's | 130 |
 | 153 | the debug UART's | 153, or 152 on the later silicon, so the host enables both and reports either as 153 |
 | 160 to 223 | the PCIe MSIs, by the number n a function writes, 160 + n, through `mip0` | 160 to 223 |
 | 305 | `sdio1`'s | 305 |

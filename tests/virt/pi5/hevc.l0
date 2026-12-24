@@ -1,0 +1,27 @@
+; Spec section 10.3 on the Raspberry Pi 5: the HEVC decoder, its interrupt
+; control and iommu2, through which it reaches memory, are regions, and its
+; interrupt is 130, as L0S's probes/media asked. This is built by
+; tools/test.sh --virt and not run, since no emulator has this board; on a
+; Pi 5 whose serial line is read, its output is hevc.out. Each opens whole;
+; a range past each one's end, and the page before the decoder, are no
+; region. Interrupt 130 enables. Nothing is read or written, since the
+; decoder's clock may be off.
+
+(def code ((r int)) int
+  (write_line (digits (if (ge r 0) 0 r))))
+
+(def inside () int
+  (let a (code (region_open 68727865344 65536))   ; 0x1000800000, the decoder
+    (let b (code (region_open 68728127488 4096))  ; 0x1000840000, its interrupts
+      (code (region_open 68719497472 128)))))     ; 0x1000005100, iommu2
+
+(def outside () int
+  (let a (code (region_open 68727865344 65537))   ; past the decoder's end
+    (let b (code (region_open 68727861248 4096))  ; 0x10007FF000, before it
+      (let c (code (region_open 68728127488 4097)) ; past its interrupts'
+        (code (region_open 68719497472 129))))))  ; past iommu2's
+
+(def main () int
+  (let a (inside)
+    (let b (outside)
+      (write_line (digits (interrupt_enable 130))))))
