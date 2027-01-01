@@ -1,0 +1,24 @@
+; Spec section 10.3 on the Raspberry Pi 5: the BCM2712's own two GPIO
+; controllers, gio_aon and gio, are regions, as L0S's probes/driver asked.
+; This is built by tools/test.sh --virt and not run, since no emulator has
+; this board; on a Pi 5 whose serial line is read, its output is gpio.out.
+; Each opens whole; a range past each one's end, and the pin function
+; blocks, pinctrl_aon and pinctrl, are no region. Nothing is read or
+; written: some of these pins hold up the board.
+
+(def code ((r int)) int
+  (write_line (digits (if (ge r 0) 0 r))))
+
+(def inside () int
+  (let a (code (region_open 70821968896 64))      ; 0x107D517C00, gio_aon
+    (code (region_open 70821905664 64))))         ; 0x107D508500, gio
+
+(def outside () int
+  (let a (code (region_open 70821968896 65))      ; past gio_aon's end
+    (let b (code (region_open 70821905664 65))    ; past gio's
+      (let c (code (region_open 70821938944 28))  ; 0x107D510700, pinctrl_aon
+        (code (region_open 70821888256 32))))))   ; 0x107D504100, pinctrl
+
+(def main () int
+  (let a (inside)
+    (outside)))

@@ -272,7 +272,8 @@ entry:
 ; interrupt controller, in block 65 (roadmap 0127). Random bytes take the
 ; RNG200, in block 65, with no interrupt (roadmap 0151). Video takes the
 ; HEVC decoder, its interrupt control and iommu2, in block 64 (roadmap
-; 0152).
+; 0152). The microSD card's supplies take gio_aon, and gio is beside it,
+; both in block 65, with no interrupt (roadmap 0153).
 
 ; A new space's root table, at l1: every entry of the boot map, which is for
 ; EL1 alone, but the 4th, the low user range, which is the table at l2.

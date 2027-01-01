@@ -43,6 +43,11 @@ From the review of 2026-10-30:
 
 ## Done and dropped
 
+- [0153](0153-pi5-gpio.md) the Pi 5's own two GPIO controllers are
+  regions — done, changelog "The Raspberry Pi 5's own two GPIO
+  controllers are regions"; both suites and `--virt` green; not run on a
+  Pi 5
+
 - [0152](0152-pi5-hevc.md) the Pi 5's HEVC decoder is a region, and its
   interrupt given — done, changelog "The Raspberry Pi 5's HEVC decoder is
   a region, and its interrupt given"; both suites and `--virt` green;

@@ -533,3 +533,22 @@ check` for the warning.
 **What changed in the spec.** 6.6 no longer says that no builtin changes
 a byte; it names these two and says no other does. Nothing L0S compiles
 changes meaning: a bytes value nothing passes to these is as it was.
+
+## 16. The Pi 5's own two GPIO controllers (roadmap 0153)
+
+For 0094's card: `probes/driver/REQUEST-pi5-gpio.md`. On the Pi 5,
+`(region_open 70821968896 64)` opens `gio_aon`, 0x107D517C00, and
+`(region_open 70821905664 64)` opens `gio`, 0x107D508500; before 0153 both
+were -3. `tests/virt/pi5/gpio.l0` here opens them. No interrupt comes with
+either, and `pinctrl_aon` and `pinctrl` are not given: on the D0 silicon
+they are 0x1C and 0x20 bytes, not the request's 0x20 and 0x30, and laid
+out differently. `l0 spec pi5` has the registers, the pins, and the two
+warnings: some pins hold up the board, and a write is of a bank's whole
+word, so one driver owns the controller and serves named pins.
+
+Where it applies, the drivers that say the card's supplies are out of
+reach:
+
+```bash
+grep -rn "gio_aon\|1\.8 V\|CMD11" --include='*.l0' --include='*.md' .
+```

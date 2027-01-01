@@ -22,3 +22,5 @@
 0x1000800000 0x10000 - the HEVC decoder
 0x1000840000 0x1000 - the HEVC decoder's interrupt control
 0x1000005100 0x80 - iommu2, the HEVC decoder's IOMMU
+0x107D517C00 0x40 - gio_aon, the always-on GPIO controller
+0x107D508500 0x40 - gio, the other GPIO controller

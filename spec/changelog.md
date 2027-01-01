@@ -15,6 +15,45 @@ of the Pi 5's first runs were not kept; their entries quote what they read.
 
 ---
 
+## The Raspberry Pi 5's own two GPIO controllers are regions (roadmap 0153)
+
+**New:** on the Pi 5, the BCM2712's GPIO controllers (`brcm,brcmstb-gpio`)
+are regions (spec boards/pi5.md): `gio_aon`, 0x107D517C00, and `gio`,
+0x107D508500, 0x40 bytes each, both in the boot map's block 65, with no
+interrupt. From Raspberry Pi's Linux, `rpi-6.18.y`: `bcm2712.dtsi`, nodes
+`gpio@7d517c00` and `gpio@7d508500` in `soc@107c000000`, whose `ranges`
+put them there; the pins' lines from `bcm2712-rpi-5-b.dts`, and the
+registers from `gpio-brcmstb.c`.
+
+*Why:* L0S asked (its `probes/driver/REQUEST-pi5-gpio.md`). Its `sdhci`
+driver reads the microSD card at 22 MB/s, near all that 3.3 V signalling
+carries, and the slot goes to 104 at 1.8 V; the switch to it is
+`gio_aon`'s pin 3, and a card left at 1.8 V comes back only by losing its
+power, pin 4. 0125 gave `sdio1` and left `gio_aon` out, for `RP1_RUN` and
+the power chip's lines in it, saying a narrower region for the card's
+pins could be a later request.
+
+*Decided:* the whole controllers, not a narrower region. All of a bank's
+pins share one `DATA` word, and a region is a range of bytes, so none
+covers the card's pins and not `RP1_RUN`. A builtin for those two pins
+alone would be safer, but every other device of the board is a region, and
+which pins a program may touch is its kernel's to decide, by the driver it
+gives the region to. So the spec warns instead: which pins hold up the
+board, and that a write replaces the whole word, with no set or clear
+register. No interrupt is given: Linux gives `gio_aon` none, since it
+would clash with the firmware, which watches the power chip through it,
+and `gio`'s was not asked for. The host sets nothing up.
+
+*Left out:* `pinctrl_aon` and `pinctrl`, the pins' functions and pulls,
+which the request would have taken if they were as easy. They are not: the
+first silicon's are 0x20 and 0x30 bytes, the D0's 0x1C and 0x20
+(`bcm2712d0-rpi-5-b.dts`), with a pin's bits in different places, so one
+table of lengths is wrong for one of them, and no code waits for them. No
+emulator has this board; it is checked by building, and a first run is
+L0S's.
+
+---
+
 ## The Raspberry Pi 5's HEVC decoder is a region, and its interrupt given (roadmap 0152)
 
 **New:** on the Pi 5, the HEVC decoder (`brcm,bcm2712-hevc-dec`) is two

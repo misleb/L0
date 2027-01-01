@@ -35,6 +35,8 @@ not a region (below):
 | 0x1000800000 | 0x10000 | the HEVC decoder, `brcm,bcm2712-hevc-dec` |
 | 0x1000840000 | 0x1000 | the HEVC decoder's interrupt control |
 | 0x1000005100 | 0x80 | `iommu2`, the IOMMU through which the HEVC decoder reads and writes memory |
+| 0x107D517C00 | 0x40 | `gio_aon`, the BCM2712's always-on GPIO controller, `brcm,brcmstb-gpio`: the microSD card's supplies and detect pin, the activity LED, and RP1's RUN line |
+| 0x107D508500 | 0x40 | `gio`, the BCM2712's other GPIO controller, the same |
 
 The debug UART is as the firmware leaves it, enabled with transmit and
 receive on, 8-bit words and FIFOs, and no interrupt enabled. Unlike
@@ -84,6 +86,40 @@ before `interrupt_done`. The decoder reads and writes memory through
 `iommu2`, so a program that opens the two can write any memory, as the
 HVS can through `iommu4`.
 
+`gio_aon` and `gio` are regions so that a program can switch what is
+soldered to the board, the microSD card's supplies first; the 40-pin
+header's pins are RP1's, in its region. Both are as the firmware leaves
+them, and the host sets nothing of them up. Neither does DMA, and their
+interrupts are not offered: the firmware watches the power chip's line
+through `gio_aon`, so a program reads a pin's level instead. Each is two
+banks of 0x20 bytes, pins 0 to 31 in the first and 32 up in the second,
+a pin's bit its number modulo 32, and a bank's registers are 32-bit
+words: open drain at 0x00, the pins' levels, `DATA`, at 0x04, their
+directions, `IODIR`, at 0x08, 0 for output, and at 0x0C to 0x1C those of
+its interrupts, which a program leaves alone. `gio_aon`'s pins on this
+board are
+
+| Pin | Line | Meaning |
+| --- | --- | --- |
+| 2 | `RP1_RUN` | RP1 runs while it is high |
+| 3 | `SD_IOVDD_SEL` | the microSD card's signalling supply: 1 for 1.8 V, 0 for 3.3 V, 5 ms to settle |
+| 4 | `SD_PWR_ON` | the microSD card's 3.3 V supply, on while high |
+| 5 | `SD_CDET_N` | low while a card is in the slot |
+| 9 | `2712_STAT_LED` | the activity LED, lit while low |
+| 12 | `PMIC_INT` | the power chip's interrupt, the firmware's |
+| 32 to 35 | `HDMI0_SCL`, `HDMI0_SDA`, `HDMI1_SCL`, `HDMI1_SDA` | the HDMI ports' DDC lines |
+| 36, 37 | `PMIC_SCL`, `PMIC_SDA` | the power chip's I2C, the firmware's |
+
+and `gio`'s are among 0 to 35, the later silicon lacking some of them;
+1 to 4 are the boot flash's. Two things can go wrong with them that no
+check catches. Some pins are the board's life: `RP1_RUN` driven low takes away USB, Ethernet and the header, and the
+power chip's are not a program's to drive. And a bank has no set or clear
+register, so changing a pin is a read, a change, and a write of the whole
+word, which loses what another writer, the firmware among them, put there
+in between: a program changes one pin at a time, and only one program
+owns a controller. The blocks that choose the pins' functions and pulls,
+`pinctrl_aon` and `pinctrl`, are no region.
+
 HDMI0's controller, PHY, pixel valve, and DDC are regions so that a
 program can set the mode itself rather than take the firmware's. The
 host sets none of them up and drives none of their interrupts (HDMI0's
@@ -111,7 +147,7 @@ a fixed 200 MHz should its capabilities not say it, and the brcmstb
 `cfg` block after them sets how the card is detected and the
 controller's speed straps. It is as the firmware leaves it, and the
 host sets nothing of it up. The card's power, its signalling at 3.3 V,
-and its detect pin are `gio_aon`'s, which is no region, and are as the
+and its detect pin are `gio_aon`'s, a region too (above), and are as the
 firmware leaves them. Its interrupt, 305 below, is level, and a driver
 ends it by writing back the status bits it handled, in Normal and Error
 Interrupt Status (0x30), before `interrupt_done`. Its SDMA and ADMA2
